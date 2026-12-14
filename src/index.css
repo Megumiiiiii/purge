@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * GitHub Primer Light & Dark palette + iOS Liquid Glass translucency layer.
+ * Uses CSS `color-scheme` + `light-dark()` + `--glass-tint` (0 = Clear, 1 = Tinted).
+ */
+:root {
+  color-scheme: light dark;
+  --glass-tint: 0.35;
+
+  /* Raw GitHub Light tokens — Clear (0) = ultra-translucent Liquid Glass, Tinted (1) = crisp opaque */
+  --gh-light-canvas: #e9eff7;
+  --gh-light-subtle: color-mix(in srgb, #ffffff calc(18% + var(--glass-tint) * 76%), transparent);
+  --gh-light-inset: color-mix(in srgb, #dde6f0 calc(24% + var(--glass-tint) * 66%), transparent);
+  --gh-light-sidebar: color-mix(in srgb, #ffffff calc(22% + var(--glass-tint) * 72%), transparent);
+  --gh-light-elevated: color-mix(in srgb, #ffffff calc(28% + var(--glass-tint) * 68%), transparent);
+  --gh-light-fg: #1f2328;
+  --gh-light-fg-muted: #4b5563;
+  --gh-light-fg-subtle: #656d76;
+  --gh-light-border: color-mix(in srgb, #ffffff calc(65% - var(--glass-tint) * 35%), color-mix(in srgb, #1f2328 18%, transparent));
+  --gh-light-border-muted: color-mix(in srgb, #1f2328 calc(8% + var(--glass-tint) * 6%), transparent);
+  --gh-light-accent-fg: #0969da;
+  --gh-light-accent-emphasis: #0969da;
+  --gh-light-accent-subtle: rgba(9, 105, 218, 0.14);
+  --gh-light-success-fg: #1a7f37;
+  --gh-light-success-subtle: rgba(26, 127, 55, 0.14);
+  --gh-light-attention-fg: #9a6700;
+  --gh-light-attention-subtle: rgba(154, 103, 0, 0.15);
+  --gh-light-danger-fg: #cf222e;
+  --gh-light-danger-emphasis: #cf222e;
+  --gh-light-danger-subtle: rgba(207, 34, 46, 0.14);
+  --gh-light-dot-empty: #cbd4de;
+  --gh-light-scroll-thumb: #afb8c1;
+  --gh-light-scroll-track: transparent;
+  --gh-light-specular: rgba(255, 255, 255, 0.88);
+  --gh-light-specular-soft: rgba(255, 255, 255, 0.45);
+  --gh-light-sheen: rgba(255, 255, 255, 0.42);
+  --gh-light-shadow: rgba(15, 23, 42, 0.1);
+  --gh-light-ambient-1: rgba(56, 139, 253, 0.34);
+  --gh-light-ambient-2: rgba(163, 113, 247, 0.28);
+  --gh-light-ambient-3: rgba(57, 197, 207, 0.26);
+
+  /* Raw GitHub Dark tokens — Clear (0) = ultra-translucent Liquid Glass, Tinted (1) = crisp GitHub Dark */
+  --gh-dark-canvas: #070a10;
+  --gh-dark-subtle: color-mix(in srgb, #161b22 calc(14% + var(--glass-tint) * 78%), transparent);
+  --gh-dark-inset: color-mix(in srgb, #0b1018 calc(26% + var(--glass-tint) * 66%), transparent);
+  --gh-dark-sidebar: color-mix(in srgb, #131924 calc(16% + var(--glass-tint) * 76%), transparent);
+  --gh-dark-elevated: color-mix(in srgb, #1f2734 calc(20% + var(--glass-tint) * 74%), transparent);
+  --gh-dark-fg: #f0f6fc;
+  --gh-dark-fg-muted: #9ba5b0;
+  --gh-dark-fg-subtle: #768390;
+  --gh-dark-border: color-mix(in srgb, #ffffff calc(22% - var(--glass-tint) * 8%), transparent);
+  --gh-dark-border-muted: color-mix(in srgb, #ffffff calc(11% - var(--glass-tint) * 3%), transparent);
+  --gh-dark-accent-fg: #58a6ff;
+  --gh-dark-accent-emphasis: #1f6feb;
+  --gh-dark-accent-subtle: rgba(56, 139, 253, 0.18);
+  --gh-dark-success-fg: #3fb950;
+  --gh-dark-success-subtle: rgba(46, 160, 67, 0.18);
+  --gh-dark-attention-fg: #d29922;
+  --gh-dark-attention-subtle: rgba(187, 128, 9, 0.2);
+  --gh-dark-danger-fg: #f85149;
+  --gh-dark-danger-emphasis: #da3633;
+  --gh-dark-danger-subtle: rgba(248, 81, 73, 0.18);
+  --gh-dark-dot-empty: #2a323e;
+  --gh-dark-scroll-thumb: #484f58;
+  --gh-dark-scroll-track: transparent;
+  --gh-dark-specular: rgba(255, 255, 255, 0.28);
+  --gh-dark-specular-soft: rgba(255, 255, 255, 0.1);
+  --gh-dark-sheen: rgba(255, 255, 255, 0.09);
+  --gh-dark-shadow: rgba(0, 0, 0, 0.42);
+  --gh-dark-ambient-1: rgba(47, 129, 247, 0.36);
+  --gh-dark-ambient-2: rgba(163, 113, 247, 0.28);
+  --gh-dark-ambient-3: rgba(57, 197, 207, 0.22);
+
+  /* Semantic tokens resolved automatically via light-dark() */
+  --bg-canvas: light-dark(var(--gh-light-canvas), var(--gh-dark-canvas));
+  --bg-subtle: light-dark(var(--gh-light-subtle), var(--gh-dark-subtle));
+  --bg-inset: light-dark(var(--gh-light-inset), var(--gh-dark-inset));
+  --bg-sidebar: light-dark(var(--gh-light-sidebar), var(--gh-dark-sidebar));
+  --bg-elevated: light-dark(var(--gh-light-elevated), var(--gh-dark-elevated));
+  --fg-default: light-dark(var(--gh-light-fg), var(--gh-dark-fg));
+  --fg-muted: light-dark(var(--gh-light-fg-muted), var(--gh-dark-fg-muted));
+  --fg-subtle: light-dark(var(--gh-light-fg-subtle), var(--gh-dark-fg-subtle));
+  --border-default: light-dark(var(--gh-light-border), var(--gh-dark-border));
+  --border-muted: light-dark(var(--gh-light-border-muted), var(--gh-dark-border-muted));
+  --accent-fg: light-dark(var(--gh-light-accent-fg), var(--gh-dark-accent-fg));
+  --accent-emphasis: light-dark(var(--gh-light-accent-emphasis), var(--gh-dark-accent-emphasis));
+  --accent-subtle: light-dark(var(--gh-light-accent-subtle), var(--gh-dark-accent-subtle));
+  --success-fg: light-dark(var(--gh-light-success-fg), var(--gh-dark-success-fg));
+  --success-subtle: light-dark(var(--gh-light-success-subtle), var(--gh-dark-success-subtle));
+  --attention-fg: light-dark(var(--gh-light-attention-fg), var(--gh-dark-attention-fg));
+  --attention-subtle: light-dark(var(--gh-light-attention-subtle), var(--gh-dark-attention-subtle));
+  --danger-fg: light-dark(var(--gh-light-danger-fg), var(--gh-dark-danger-fg));
+  --danger-emphasis: light-dark(var(--gh-light-danger-emphasis), var(--gh-dark-danger-emphasis));
+  --danger-subtle: light-dark(var(--gh-light-danger-subtle), var(--gh-dark-danger-subtle));
+  --dot-empty: light-dark(var(--gh-light-dot-empty), var(--gh-dark-dot-empty));
+  --scrollbar-thumb: light-dark(var(--gh-light-scroll-thumb), var(--gh-dark-scroll-thumb));
+  --scrollbar-track: light-dark(var(--gh-light-scroll-track), var(--gh-dark-scroll-track));
+  --glass-specular: light-dark(var(--gh-light-specular), var(--gh-dark-specular));
+  --glass-specular-soft: light-dark(var(--gh-light-specular-soft), var(--gh-dark-specular-soft));
+  --glass-sheen: light-dark(var(--gh-light-sheen), var(--gh-dark-sheen));
+  --glass-shadow: light-dark(var(--gh-light-shadow), var(--gh-dark-shadow));
+  --ambient-1: light-dark(var(--gh-light-ambient-1), var(--gh-dark-ambient-1));
+  --ambient-2: light-dark(var(--gh-light-ambient-2), var(--gh-dark-ambient-2));
+  --ambient-3: light-dark(var(--gh-light-ambient-3), var(--gh-dark-ambient-3));
+  --glass-blur: calc(30px - var(--glass-tint) * 18px);
+  --glass-sat: calc(210% - var(--glass-tint) * 60%);
+
+  accent-color: var(--accent-fg);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--fg-default);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Liquid Glass vibrant ambient mesh backdrop so Clear glass genuinely refracts depth */
+.purge-shell {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(44rem 34rem at 12% 10%, var(--ambient-1), transparent 62%),
+    radial-gradient(42rem 34rem at 88% 16%, var(--ambient-2), transparent 60%),
+    radial-gradient(46rem 32rem at 52% 94%, var(--ambient-3), transparent 64%),
+    radial-gradient(28rem 24rem at 28% 68%, var(--ambient-2), transparent 65%);
+}
+
+/* iOS 26 Liquid Glass surface with Fresnel specular rim & diagonal sheen */
+.glass-panel {
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--glass-sheen) calc(100% - var(--glass-tint) * 70%), transparent) 0%,
+    transparent 48%,
+    color-mix(in srgb, var(--glass-sheen) calc(55% - var(--glass-tint) * 45%), transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-specular) calc(100% - var(--glass-tint) * 55%), transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--glass-specular-soft) calc(100% - var(--glass-tint) * 60%), transparent),
+    0 8px 28px -8px var(--glass-shadow);
+}
+
+/* Subtle dot-grid card artwork texture (Sweep Large Files & Duplicates style) */
+.artwork-dot-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+
+/* Left-to-right glowing + 3D raised pop sweep animation for Dot Matrix bars */
+@keyframes matrix-glow-sweep {
+  0%, 100% {
+    filter: brightness(1);
+    transform: translateY(0) scale(1);
+    box-shadow: none;
+  }
+  11% {
+    filter: brightness(1.65);
+    transform: translateY(-2.5px) scale(1.34);
+    box-shadow:
+      0 3px 6px rgba(0, 0, 0, 0.42),
+      0 0 8px currentColor,
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  24% {
+    filter: brightness(1);
+    transform: translateY(0) scale(1);
+    box-shadow: none;
+  }
+}
+
+.matrix-dot-glow {
+  position: relative;
+  animation: matrix-glow-sweep 4.2s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  will-change: transform, filter, box-shadow;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matrix-dot-glow {
+    animation: none;
+  }
+}
+
+/* iOS Liquid Glass range slider */
+.liquid-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.liquid-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-default);
+}
+
+.liquid-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 36px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.liquid-slider:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.36),
+    inset 0 1px 2px rgba(255, 255, 255, 1);
+}
+
+.liquid-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-default);
+}
+
+.liquid-slider::-moz-range-thumb {
+  width: 36px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
