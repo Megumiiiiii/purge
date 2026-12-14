@@ -423,11 +423,11 @@ fn has_sibling_with_ext(parent: &Path, ext: &str) -> bool {
     false
 }
 
-/// Multi-core parallel marker-gated scan of stale project build/dependency folders.
-fn scan_dev_project_folders(settings: &PurgeSettings) -> Vec<CleanupCategory> {
-    let Some(home) = dirs::home_dir() else {
+/// Multi-core parallel marker-gated scan of stale project build/dependency folders on `root_dir`.
+fn scan_dev_project_folders_in(root_dir: &Path, settings: &PurgeSettings) -> Vec<CleanupCategory> {
+    if !root_dir.exists() {
         return vec![];
-    };
+    }
 
     let skip_top: HashSet<&str> = [
         "appdata",
@@ -439,6 +439,11 @@ fn scan_dev_project_folders(settings: &PurgeSettings) -> Vec<CleanupCategory> {
         "links",
         "searches",
         "saved games",
+        "windows",
+        "program files",
+        "program files (x86)",
+        "$recycle.bin",
+        "system volume information",
         ".git",
         ".cargo",
         ".rustup",
@@ -462,8 +467,8 @@ fn scan_dev_project_folders(settings: &PurgeSettings) -> Vec<CleanupCategory> {
     .into_iter()
     .collect();
 
-    // Fan out top-level subdirectories of %USERPROFILE% across Rayon threads
-    let top_dirs: Vec<PathBuf> = match std::fs::read_dir(&home) {
+    // Fan out top-level subdirectories of `root_dir` across Rayon threads
+    let top_dirs: Vec<PathBuf> = match std::fs::read_dir(root_dir) {
         Ok(rd) => rd
             .filter_map(|e| e.ok())
             .filter(|e| e.file_type().map(|ft| ft.is_dir() && !ft.is_symlink()).unwrap_or(false))
@@ -734,9 +739,122 @@ fn scan_downloads_installers(settings: &PurgeSettings) -> Option<CleanupCategory
     })
 }
 
-/// Runs all cleanup scanners concurrently across CPU cores via Rayon `join`.
+fn scan_secondary_drive_temp_files(root: &Path, settings: &PurgeSettings) -> Option<CleanupCategory> {
+    let temp_exts: HashSet<&str> = ["tmp", "temp", "crdownload", "part", "partial", "dmp"]
+        .into_iter()
+        .collect();
+    let skip_dirs: HashSet<&str> = ["$recycle.bin", "system volume information", ".git", "node_modules"]
+        .into_iter()
+        .collect();
+
+    let top_entries: Vec<PathBuf> = match std::fs::read_dir(root) {
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .filter(|e| !e.file_type().map(|ft| ft.is_symlink()).unwrap_or(true))
+            .map(|e| e.path())
+            .collect(),
+        Err(_) => return None,
+    };
+
+    let mut items: Vec<CleanableItem> = top_entries
+        .into_par_iter()
+        .flat_map(|seed| {
+            let mut local = Vec::new();
+            let mut it = WalkDir::new(&seed)
+                .max_depth(5)
+                .follow_links(false)
+                .into_iter();
+            while let Some(Ok(entry)) = it.next() {
+                let p = entry.path();
+                if entry.file_type().is_dir() {
+                    let lower = entry.file_name().to_string_lossy().to_lowercase();
+                    if skip_dirs.contains(lower.as_str()) {
+                        it.skip_current_dir();
+                    }
+                    continue;
+                }
+                if !entry.file_type().is_file() || is_protected_path(p, &settings.never_touch) {
+                    continue;
+                }
+                let Some(ext) = p.extension().and_then(|e| e.to_str()) else {
+                    continue;
+                };
+                if !temp_exts.contains(ext.to_lowercase().as_str()) {
+                    continue;
+                }
+                let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                if size == 0 {
+                    continue;
+                }
+                local.push(CleanableItem {
+                    id: p.to_string_lossy().to_string(),
+                    name: entry.file_name().to_string_lossy().to_string(),
+                    path: p.to_string_lossy().to_string(),
+                    size_bytes: size,
+                    is_dir: false,
+                    modified_at: format_modified(p),
+                    detail: "Temporary file, crash dump, or unfinished download on this drive.".into(),
+                    selected_by_default: true,
+                });
+            }
+            local
+        })
+        .collect();
+
+    if items.is_empty() {
+        return None;
+    }
+
+    items.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes));
+    items.truncate(120);
+    let total_bytes = items.iter().map(|i| i.size_bytes).sum();
+
+    Some(CleanupCategory {
+        id: "drive-temp-files".into(),
+        title: format!("Temp & partial files on {}", root.display()),
+        description: "Temporary .tmp, .dmp, and unfinished download files on this drive.".into(),
+        icon: "layers".into(),
+        tier: SafetyTier::Safe,
+        group: "system".into(),
+        total_bytes,
+        items,
+        skipped_running: vec![],
+    })
+}
+
+/// Runs all cleanup scanners concurrently across CPU cores via Rayon `join`, scoped to the chosen drive.
 pub fn run_full_scan(drive_mount: Option<&str>, settings: &PurgeSettings) -> ScanResult {
+    let is_system_drive = drive_mount
+        .map(|m| m.to_lowercase().starts_with("c:"))
+        .unwrap_or(true);
+
+    if !is_system_drive {
+        let mount = drive_mount.unwrap_or("D:\\");
+        let root = Path::new(mount);
+        let (temp_cat, dev_cats) = rayon::join(
+            || scan_secondary_drive_temp_files(root, settings),
+            || scan_dev_project_folders_in(root, settings),
+        );
+
+        let measured_caches = temp_cat.as_ref().map(|c| c.total_bytes).unwrap_or(0);
+        let measured_dev: u64 = dev_cats.iter().map(|c| c.total_bytes).sum();
+
+        let mut categories = Vec::new();
+        if let Some(t) = temp_cat {
+            categories.push(t);
+        }
+        categories.extend(dev_cats);
+
+        let overview = build_storage_overview(drive_mount, measured_caches, measured_dev);
+        return ScanResult {
+            overview,
+            categories,
+            scanned_at: Utc::now().to_rfc3339(),
+        };
+    }
+
     let running = running_process_names();
+    let home = dirs::home_dir();
 
     let (((app_caches, browser_caches), (pkg_caches, gpu_caches)), ((dev_cats, ai_cat), dl_cat)) =
         rayon::join(
@@ -760,7 +878,11 @@ pub fn run_full_scan(drive_mount: Option<&str>, settings: &PurgeSettings) -> Sca
                 rayon::join(
                     || {
                         rayon::join(
-                            || scan_dev_project_folders(settings),
+                            || {
+                                home.as_deref()
+                                    .map(|h| scan_dev_project_folders_in(h, settings))
+                                    .unwrap_or_default()
+                            },
                             || scan_ai_ml_caches(settings),
                         )
                     },

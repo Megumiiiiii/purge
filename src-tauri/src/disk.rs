@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use chrono::Utc;
 use rayon::prelude::*;
@@ -120,6 +121,108 @@ pub fn dir_size_bounded(path: &Path, max_depth: usize) -> u64 {
         .sum()
 }
 
+/// Parallel file-type breakdown for secondary drives (D:\, E:\, etc.)
+/// Returns (apps_games, docs, photos, videos, music).
+fn classify_drive_by_extension(root: &Path) -> (u64, u64, u64, u64, u64) {
+    let skip: HashSet<&str> = [
+        "$recycle.bin",
+        "system volume information",
+        ".git",
+        "node_modules",
+    ]
+    .into_iter()
+    .collect();
+
+    let entries: Vec<PathBuf> = match std::fs::read_dir(root) {
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .filter(|e| !e.file_type().map(|ft| ft.is_symlink()).unwrap_or(true))
+            .map(|e| e.path())
+            .filter(|p| {
+                let lower = p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_lowercase())
+                    .unwrap_or_default();
+                !skip.contains(lower.as_str())
+            })
+            .collect(),
+        Err(_) => return (0, 0, 0, 0, 0),
+    };
+
+    entries
+        .into_par_iter()
+        .map(|seed| {
+            let mut apps = 0u64;
+            let mut docs = 0u64;
+            let mut photos = 0u64;
+            let mut videos = 0u64;
+            let mut music = 0u64;
+
+            let mut it = WalkDir::new(&seed)
+                .max_depth(6)
+                .follow_links(false)
+                .into_iter();
+
+            while let Some(Ok(entry)) = it.next() {
+                if entry.file_type().is_dir() {
+                    let lower = entry.file_name().to_string_lossy().to_lowercase();
+                    if skip.contains(lower.as_str()) {
+                        it.skip_current_dir();
+                    }
+                    continue;
+                }
+                if !entry.file_type().is_file() {
+                    continue;
+                }
+                let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                if size == 0 {
+                    continue;
+                }
+                let ext = entry
+                    .path()
+                    .extension()
+                    .map(|e| e.to_string_lossy().to_lowercase())
+                    .unwrap_or_default();
+
+                match ext.as_str() {
+                    "mp4" | "mkv" | "mov" | "avi" | "webm" | "wmv" | "flv" | "m4v" => {
+                        videos = videos.saturating_add(size);
+                    }
+                    "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "heic" | "raw" | "cr2"
+                    | "nef" | "psd" | "svg" | "tif" | "tiff" => {
+                        photos = photos.saturating_add(size);
+                    }
+                    "mp3" | "wav" | "flac" | "ogg" | "m4a" | "aac" | "aiff" | "opus" => {
+                        music = music.saturating_add(size);
+                    }
+                    "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "md"
+                    | "csv" | "epub" | "rtf" | "odt" => {
+                        docs = docs.saturating_add(size);
+                    }
+                    "exe" | "dll" | "msi" | "pak" | "pck" | "vpk" | "ucas" | "utoc" | "wad"
+                    | "unity3d" | "assets" | "ress" | "bin" | "so" => {
+                        apps = apps.saturating_add(size);
+                    }
+                    _ => {}
+                }
+            }
+
+            (apps, docs, photos, videos, music)
+        })
+        .reduce(
+            || (0, 0, 0, 0, 0),
+            |a, b| {
+                (
+                    a.0.saturating_add(b.0),
+                    a.1.saturating_add(b.1),
+                    a.2.saturating_add(b.2),
+                    a.3.saturating_add(b.3),
+                    a.4.saturating_add(b.4),
+                )
+            },
+        )
+}
+
 pub fn build_storage_overview(
     drive_mount: Option<&str>,
     measured_caches: u64,
@@ -180,7 +283,9 @@ pub fn build_storage_overview(
             measured_caches,
         )
     } else {
-        (0, measured_dev, 0, 0, 0, 0, measured_caches)
+        let (apps, docs, photos, videos, music) =
+            classify_drive_by_extension(Path::new(&drive.mount_point));
+        (apps, measured_dev, docs, photos, videos, music, measured_caches)
     };
 
     let accounted = apps
