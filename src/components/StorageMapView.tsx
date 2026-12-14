@@ -199,7 +199,7 @@ export const StorageMapView: React.FC<StorageMapViewProps> = ({
           type="button"
           onClick={onRescan}
           disabled={loading}
-          className="glass-panel inline-flex items-center gap-1.5 rounded-full border border-border-default bg-canvas-elevated px-3.5 py-1.5 text-xs font-medium text-fg-default hover:border-accent-fg/60 transition-colors disabled:opacity-50"
+          className="glass-panel inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-border-default bg-canvas-elevated px-3.5 py-1.5 text-xs font-medium text-fg-default hover:border-accent-fg/60 transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh

@@ -1,6 +1,6 @@
 [package]
 name = "purge"
-version = "0.1.0"
+version = "0.1.1"
 description = "Safe-by-default Windows cleaner, developer junk sweeper, and storage analyzer."
 authors = ["Megumii"]
 license = "MIT"

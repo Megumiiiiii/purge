@@ -181,27 +181,39 @@ export default function App() {
     }
   }, []);
 
-  const runLargeFilesScan = useCallback(async () => {
-    setScanningLarge(true);
-    try {
-      const res = await api.scanLargeFiles();
-      setLargeFiles(res);
-      setLargeSelection(new Set());
-    } finally {
-      setScanningLarge(false);
-    }
+  const resolveDriveRoot = useCallback((mountPoint?: string): string | undefined => {
+    if (!mountPoint) return undefined;
+    // On C:\ default to user home directory (safe & fast); on D:\, E:\, etc. scan the full drive root
+    return mountPoint.toLowerCase().startsWith("c:") ? undefined : mountPoint;
   }, []);
 
-  const runDuplicatesScan = useCallback(async () => {
-    setScanningDuplicates(true);
-    try {
-      const res = await api.scanDuplicates();
-      setDuplicates(res);
-      setDupSelection(new Set());
-    } finally {
-      setScanningDuplicates(false);
-    }
-  }, []);
+  const runLargeFilesScan = useCallback(
+    async (mountPoint?: string) => {
+      setScanningLarge(true);
+      try {
+        const res = await api.scanLargeFiles(resolveDriveRoot(mountPoint));
+        setLargeFiles(res);
+        setLargeSelection(new Set());
+      } finally {
+        setScanningLarge(false);
+      }
+    },
+    [resolveDriveRoot],
+  );
+
+  const runDuplicatesScan = useCallback(
+    async (mountPoint?: string) => {
+      setScanningDuplicates(true);
+      try {
+        const res = await api.scanDuplicates(resolveDriveRoot(mountPoint));
+        setDuplicates(res);
+        setDupSelection(new Set());
+      } finally {
+        setScanningDuplicates(false);
+      }
+    },
+    [resolveDriveRoot],
+  );
 
   const loadStorageMap = useCallback(async (path?: string) => {
     setLoadingMap(true);
@@ -237,7 +249,12 @@ export default function App() {
     const idx = drives.findIndex((d) => d.mountPoint === mountPoint);
     if (idx < 0 || idx === driveIndex) return;
     setDriveIndex(idx);
-    runCleanupScan(drives[idx].mountPoint);
+    setStorageStack([]);
+    const root = resolveDriveRoot(mountPoint);
+    runCleanupScan(mountPoint);
+    runLargeFilesScan(mountPoint);
+    runDuplicatesScan(mountPoint);
+    loadStorageMap(root);
   };
 
   // Selection toggles
@@ -517,7 +534,7 @@ export default function App() {
             minMb={settings.largeFileMinMb}
             selectedIds={largeSelection}
             onToggleFile={toggleLargeFile}
-            onRescan={runLargeFilesScan}
+            onRescan={() => runLargeFilesScan(selectedDrive?.mountPoint)}
             onReveal={api.revealInExplorer}
             onAddNeverTouch={handleAddNeverTouch}
           />
@@ -530,7 +547,7 @@ export default function App() {
             selectedIds={dupSelection}
             onToggleCopy={toggleDuplicateCopy}
             onSelectAllKeepOldest={selectAllDuplicatesKeepOldest}
-            onRescan={runDuplicatesScan}
+            onRescan={() => runDuplicatesScan(selectedDrive?.mountPoint)}
             onReveal={api.revealInExplorer}
           />
         )}
